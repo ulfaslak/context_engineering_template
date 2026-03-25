@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Context Engineering Workshop</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-dark: #0C0E12;
+    --bg-dark-raised: #151820;
+    --bg-light: #FAFAFA;
+    --bg-light-raised: #FFFFFF;
+    --text-primary: #E8ECF1;
+    --text-primary-light: #1A1D23;
+    --text-secondary: #8A919E;
+    --text-tertiary: #565C68;
+    --accent: #6C9CFC;
+    --accent-muted: rgba(108, 156, 252, 0.12);
+    --accent-border: rgba(108, 156, 252, 0.25);
+    --danger: #F87171;
+    --border-dark: rgba(255,255,255,0.06);
+    --border-light: rgba(0,0,0,0.08);
+    --serif: 'Libre Baskerville', Georgia, serif;
+    --sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-dark);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ---- Slide engine ---- */
+  .deck { height: 100vh; width: 100vw; position: relative; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6vh 7vw;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  /* ---- Slide theme (dark default) ---- */
+  .slide {
+    background: var(--bg-dark);
+    color: var(--text-primary);
+  }
+  .slide h1 { color: var(--text-primary); }
+  .slide .subtitle { color: var(--text-secondary); }
+  .slide .body { color: var(--text-secondary); }
+  .slide .subtitle strong { color: var(--text-primary); }
+
+  /* ---- Typography ---- */
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 4.2vw, 3.4rem);
+    line-height: 1.25;
+    margin-bottom: 0.5em;
+    letter-spacing: -0.01em;
+  }
+  h1 strong {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-family: var(--sans);
+    font-size: clamp(1.15rem, 1.9vw, 1.45rem);
+    font-weight: 400;
+    line-height: 1.6;
+    max-width: 48em;
+  }
+
+  .body {
+    font-family: var(--sans);
+    font-size: clamp(1.05rem, 1.55vw, 1.25rem);
+    line-height: 1.7;
+    max-width: 48em;
+  }
+  .body ul, .body ol { margin-left: 1.2em; margin-top: 0.6em; }
+  .body li { margin-bottom: 0.5em; }
+  .body li strong { font-weight: 600; color: var(--text-primary); }
+
+  em { font-style: italic; }
+
+  /* ---- Section label ---- */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    margin-bottom: 2em;
+  }
+
+  /* ---- Two-column cards ---- */
+  .pillars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5vw;
+    margin-top: 2.5em;
+  }
+  .pillar {
+    border-left: 2px solid var(--accent-border);
+    padding: 1.4em 0 1.4em 1.8em;
+  }
+  .pillar h2 {
+    font-family: var(--sans);
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    font-weight: 600;
+    margin-bottom: 0.5em;
+    color: var(--text-primary);
+  }
+  .pillar p {
+    font-family: var(--sans);
+    font-size: clamp(1rem, 1.4vw, 1.15rem);
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  /* ---- Mini tree (pillar illustration) ---- */
+  .mini-tree {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    line-height: 1.6;
+    background: #1A1D23;
+    color: var(--text-secondary);
+    padding: 1em 1.4em;
+    border-radius: 8px;
+    margin-top: 1.8em;
+  }
+  .tree-folder { color: var(--accent); }
+
+  /* ---- Mini chat (pillar illustration) ---- */
+  .mini-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45em;
+    margin-top: 1.8em;
+  }
+  .chat-bubble {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    padding: 0.5em 0.9em;
+    border-radius: 10px;
+    max-width: 88%;
+  }
+  .chat-human {
+    background: #1A1D23;
+    color: var(--text-primary);
+    align-self: flex-end;
+    border-bottom-right-radius: 3px;
+  }
+  .chat-agent {
+    background: rgba(108, 156, 252, 0.1);
+    color: var(--text-secondary);
+    align-self: flex-start;
+    border-bottom-left-radius: 3px;
+  }
+
+  /* ---- Code block ---- */
+  .code-block {
+    font-family: var(--mono);
+    font-size: clamp(0.82rem, 1.15vw, 0.98rem);
+    line-height: 1.75;
+    background: var(--bg-dark-raised);
+    color: var(--text-secondary);
+    padding: 1.6em 2em;
+    border-radius: 10px;
+    border: 1px solid var(--border-dark);
+    margin-top: 1.8em;
+    max-width: 48em;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-block .comment { color: var(--text-tertiary); }
+  .code-block .highlight { color: var(--accent); }
+
+  /* ---- Numbered steps ---- */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4em;
+    margin-top: 2em;
+  }
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2em;
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--accent);
+    width: 2em;
+    height: 2em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--accent-muted);
+    flex-shrink: 0;
+    margin-top: 0.1em;
+  }
+  .step-content {
+    font-family: var(--sans);
+    font-size: clamp(1.05rem, 1.5vw, 1.22rem);
+    line-height: 1.6;
+    color: var(--text-primary);
+  }
+  .step-content strong { font-weight: 600; }
+  .step-content .dim {
+    color: var(--text-secondary);
+    font-size: 0.93em;
+    display: block;
+    margin-top: 0.2em;
+  }
+
+  /* ---- Three-column cards ---- */
+  .entry-points {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2vw;
+    margin-top: 2.5em;
+  }
+  .entry-point {
+    padding: 1.4em 1.6em;
+    border-radius: 10px;
+    border: 1px solid var(--border-dark);
+    background: var(--bg-dark-raised);
+  }
+  .entry-point h2 {
+    font-family: var(--sans);
+    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    font-weight: 600;
+    margin-bottom: 0.5em;
+    color: var(--text-primary);
+  }
+  .entry-point p {
+    font-family: var(--sans);
+    font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  /* ---- Big quote ---- */
+  .big-quote {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+    line-height: 1.45;
+    max-width: 16em;
+    color: var(--text-secondary);
+    margin-top: 0.5em;
+  }
+
+  /* ---- Danger list ---- */
+  .danger-list { margin-top: 2em; }
+  .danger-list li {
+    position: relative;
+    padding-left: 1.8em;
+    list-style: none;
+    margin-bottom: 0.7em;
+  }
+  .danger-list li::before {
+    content: "\2715";
+    position: absolute;
+    left: 0;
+    color: var(--danger);
+    font-weight: 600;
+    font-size: 0.85em;
+    top: 0.15em;
+  }
+
+  /* ---- DNA file list ---- */
+  .dna-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    margin-top: 2em;
+  }
+  .dna-item {
+    display: flex;
+    align-items: baseline;
+    gap: 1em;
+    padding: 0.6em 0;
+    border-bottom: 1px solid var(--border-dark);
+  }
+  .dna-item:last-child { border-bottom: none; }
+  .dna-item .filename {
+    font-family: var(--mono);
+    font-size: clamp(0.9rem, 1.2vw, 1.02rem);
+    color: var(--accent);
+    min-width: 13em;
+    flex-shrink: 0;
+  }
+  .dna-item .desc {
+    font-family: var(--sans);
+    font-size: clamp(1rem, 1.35vw, 1.12rem);
+    color: var(--text-secondary);
+  }
+  .dna-item .optional {
+    font-family: var(--sans);
+    font-size: clamp(0.85rem, 1.1vw, 0.95rem);
+    color: var(--text-tertiary);
+    opacity: 0.5;
+  }
+
+  /* ---- MCP arrow list ---- */
+  .mcp-list {
+    list-style: none;
+    margin-top: 1.8em;
+  }
+  .mcp-list li {
+    font-family: var(--sans);
+    font-size: clamp(1.02rem, 1.45vw, 1.18rem);
+    line-height: 1.6;
+    margin-bottom: 0.6em;
+    padding-left: 1.8em;
+    position: relative;
+    color: var(--text-secondary);
+  }
+  .mcp-list li::before {
+    content: "\2192";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* ---- Schedule grid ---- */
+  .schedule {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3vw;
+    margin-top: 2.5em;
+  }
+  .schedule-block {
+    border-left: 2px solid var(--accent-border);
+    padding-left: 1.8em;
+  }
+  .schedule-block h2 {
+    font-family: var(--sans);
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    font-weight: 600;
+    margin-bottom: 0.8em;
+  }
+  .schedule-block ul { list-style: none; }
+  .schedule-block li {
+    font-family: var(--sans);
+    font-size: clamp(1rem, 1.4vw, 1.15rem);
+    line-height: 1.65;
+    margin-bottom: 0.4em;
+    padding-left: 1.2em;
+    position: relative;
+    color: var(--text-secondary);
+  }
+  .schedule-block li::before {
+    content: "\2192";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 0.85em;
+  }
+
+  /* ---- Checkmark list ---- */
+  .check-list {
+    list-style: none;
+    margin-top: 2em;
+  }
+  .check-list li {
+    font-family: var(--sans);
+    font-size: clamp(1.15rem, 1.7vw, 1.35rem);
+    line-height: 1.7;
+    margin-bottom: 0.8em;
+    padding-left: 2em;
+    position: relative;
+    color: var(--text-secondary);
+  }
+  .check-list li::before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ---- Counter ---- */
+  .counter {
+    position: fixed;
+    bottom: 1.8vh;
+    right: 2.5vw;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text-tertiary);
+    z-index: 10;
+    letter-spacing: 0.05em;
+  }
+
+  /* ---- Language toggle ---- */
+  .lang-toggle {
+    position: fixed;
+    bottom: 1.6vh;
+    left: 2.5vw;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text-tertiary);
+    background: none;
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+    padding: 0.3em 0.6em;
+    cursor: pointer;
+    z-index: 10;
+    letter-spacing: 0.05em;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .lang-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+
+  /* ---- Agenda bar ---- */
+  .agenda-bar {
+    position: fixed;
+    top: 2.4vh;
+    left: 3vw;
+    display: flex;
+    gap: 2.2em;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    z-index: 10;
+    transition: opacity 0.4s ease;
+  }
+  .agenda-bar.hidden { opacity: 0; pointer-events: none; }
+  .agenda-bar-item {
+    color: var(--text-tertiary);
+    opacity: 0.3;
+    transition: opacity 0.4s ease, color 0.4s ease;
+  }
+  .agenda-bar-item.active {
+    opacity: 1;
+    color: var(--accent);
+  }
+
+
+  /* ---- File preview modal ---- */
+  .file-preview-modal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(80vw, 56em);
+    max-height: 75vh;
+    background: #12151a;
+    border: 1px solid var(--border-dark);
+    border-radius: 12px;
+    z-index: 100;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .file-preview-modal.visible {
+    display: flex;
+  }
+  .file-preview-title {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--accent);
+    padding: 0.8em 1.2em;
+    border-bottom: 1px solid var(--border-dark);
+    flex-shrink: 0;
+  }
+  .file-preview-body {
+    padding: 1.2em 1.6em;
+    overflow-y: auto;
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: #abb2bf;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .md-h1 { color: #61afef; font-weight: 700; }
+  .md-h2 { color: #56b6c2; font-weight: 600; }
+  .md-comment { color: #5c6370; font-style: italic; }
+  .md-bold { color: #e5c07b; font-weight: 600; }
+  .md-inline-code { color: #98c379; }
+  .md-code-line { color: #98c379; }
+  .md-fence { color: #5c6370; }
+  .md-hr { color: #3e4451; }
+  .md-bullet { color: #c678dd; }
+  .file-preview-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 99;
+  }
+  .file-preview-backdrop.visible { display: block; }
+  [data-preview] {
+    cursor: pointer;
+  }
+
+  /* ---- Reduced motion ---- */
+  @media (prefers-reduced-motion: reduce) {
+    .slide { transition: opacity 0.2s ease; transform: none !important; }
+    .progress { transition: width 0.2s ease; }
+  }
+
+
+
+  /* ---- Pipeline pills ---- */
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    margin-top: 2.2em;
+  }
+  .pill-sm {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.25em 0.65em;
+    border-radius: 100px;
+    background: var(--accent-muted);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .pill-arrow {
+    color: var(--text-tertiary);
+    font-size: 0.72rem;
+  }
+  .pipeline-vertical {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25em;
+  }
+  .pill {
+    font-family: var(--sans);
+    font-size: clamp(0.9rem, 1.2vw, 1.05rem);
+    font-weight: 500;
+    padding: 0.4em 1em;
+    border-radius: 100px;
+    background: var(--accent-muted);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .pill.active {
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+  .pill-arrow-down {
+    color: var(--text-tertiary);
+    font-size: 0.75em;
+    padding-left: 1em;
+  }
+
+  /* ---- Workflow chat ---- */
+  .workflow-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8em;
+    margin-top: 1.5em;
+    max-width: 48em;
+  }
+  .wc-bubble {
+    font-family: var(--sans);
+    font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+    line-height: 1.6;
+    padding: 0.8em 1.2em;
+    border-radius: 12px;
+    max-width: 85%;
+  }
+  .wc-human {
+    background: var(--bg-dark-raised);
+    color: var(--text-primary);
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .wc-agent {
+    background: var(--accent-muted);
+    color: var(--text-secondary);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+
+  /* ---- Theme toggle ---- */
+  .theme-toggle {
+    position: fixed;
+    bottom: 1.6vh;
+    left: calc(2.5vw + 3.8em);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text-tertiary);
+    background: none;
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+    padding: 0.3em 0.6em;
+    cursor: pointer;
+    z-index: 10;
+    letter-spacing: 0.05em;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .theme-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+
+  /* ---- Light mode overrides ---- */
+  body.light-mode { background: var(--bg-light); }
+  .deck.light-mode .slide { background: var(--bg-light); color: var(--text-primary-light); }
+  .deck.light-mode .slide h1 { color: var(--text-primary-light); }
+  .deck.light-mode .slide .subtitle { color: var(--text-tertiary); }
+  .deck.light-mode .slide .subtitle strong { color: var(--text-primary-light); }
+  .deck.light-mode .slide .body { color: var(--text-tertiary); }
+  .deck.light-mode .body li strong { color: var(--text-primary-light); }
+  .deck.light-mode .pillar h2 { color: var(--text-primary-light); }
+  .deck.light-mode .pillar p { color: var(--text-tertiary); }
+  .deck.light-mode .step-content { color: var(--text-primary-light); }
+  .deck.light-mode .step-content .dim { color: var(--text-tertiary); }
+  .deck.light-mode .entry-point { border-color: var(--border-light); background: var(--bg-light-raised); }
+  .deck.light-mode .entry-point h2 { color: var(--text-primary-light); }
+  .deck.light-mode .entry-point p { color: var(--text-tertiary); }
+  .deck.light-mode .big-quote { color: var(--text-tertiary); }
+  .deck.light-mode .dna-item { border-bottom-color: var(--border-light); }
+  .deck.light-mode .dna-item .desc { color: var(--text-tertiary); }
+  .deck.light-mode .mcp-list li { color: var(--text-tertiary); }
+  .deck.light-mode .schedule-block li { color: var(--text-tertiary); }
+  .deck.light-mode .code-block { background: #1A1D23; border-color: transparent; }
+  .deck.light-mode .pill { background: rgba(108, 156, 252, 0.08); color: var(--text-tertiary); }
+  .deck.light-mode .pill.active { color: var(--accent); }
+  .deck.light-mode .pill-sm { background: rgba(108, 156, 252, 0.08); }
+  .deck.light-mode .wc-human { background: #E8ECF1; color: var(--text-primary-light); }
+  .deck.light-mode .wc-agent { background: rgba(108, 156, 252, 0.08); color: var(--text-tertiary); }
+  body.light-mode .counter { color: var(--text-tertiary); }
+  body.light-mode .lang-toggle,
+  body.light-mode .theme-toggle { color: var(--text-tertiary); border-color: var(--border-light); }
+  body.light-mode .agenda-bar-item { color: var(--text-tertiary); }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- 1: Title -->
+  <div class="slide active" data-slide="1" data-section="">
+    <div class="section-label">Workshop</div>
+    <h1>Context Engineering</h1>
+    <div class="subtitle" style="margin-bottom: 4em;">From theory to practice</div>
+    <div style="font-family:var(--sans);">
+      <span style="font-weight:500; font-size:1.3rem;">Ulf Aslak</span><br>
+      <span style="color:var(--text-tertiary); font-size:1.1rem;">Independent Consultant &middot; Physicist, PhD &middot; Principal Researcher, PyMC Labs</span>
+    </div>
+  </div>
+
+
+  <!-- 2: Agenda -->
+  <div class="slide" data-slide="2" data-section="Overview">
+    <div class="section-label">Overview</div>
+    <h1>Presentation agenda</h1>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <strong>Recap</strong>
+          <span class="dim">The two pillars of context engineering</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <strong>Your challenge</strong>
+          <span class="dim">Bootstrapping context for an existing project</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <strong>Context structure</strong>
+          <span class="dim">Five layers of context &mdash; DNA, workflow, state, commands, skills</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <strong>The workflow</strong>
+          <span class="dim">From idea to implementation plan</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <strong>Today's plan</strong>
+          <span class="dim">Bootstrap DNA for your codebase, then build a feature with it</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 3: The two pillars -->
+  <div class="slide" data-slide="3" data-section="Recap">
+    <div class="section-label">Recap</div>
+    <h1>The two pillars</h1>
+    <div class="pillars">
+      <div class="pillar">
+        <h2>Persistent Context</h2>
+        <p>Structured documents in your repo that tell agents what the project is. Written once, read by every agent, every session.</p>
+        <div class="mini-tree">
+          <div class="tree-line"><span class="tree-folder">AGENTS/</span></div>
+          <div class="tree-line">&nbsp;&nbsp;<span class="tree-folder">DNA/</span></div>
+          <div class="tree-line"><span data-preview="PRODUCT.md">&nbsp;&nbsp;&nbsp;&nbsp;PRODUCT.md</span></div>
+          <div class="tree-line"><span data-preview="TECH_DECISIONS.md">&nbsp;&nbsp;&nbsp;&nbsp;TECH_DECISIONS.md</span></div>
+          <div class="tree-line"><span data-preview="ARCHITECTURE.md">&nbsp;&nbsp;&nbsp;&nbsp;ARCHITECTURE.md</span></div>
+          <div class="tree-line"><span data-preview="DEVELOPMENT.md">&nbsp;&nbsp;&nbsp;&nbsp;DEVELOPMENT.md</span></div>
+          <div class="tree-line"><span data-preview="DEFERRED.md">&nbsp;&nbsp;DEFERRED.md</span></div>
+          <div class="tree-line"><span data-preview="UNTESTED.md">&nbsp;&nbsp;UNTESTED.md</span></div>
+          <div class="tree-line"><span data-preview="HUMAN_TODO.md">&nbsp;&nbsp;HUMAN_TODO.md</span></div>
+          <div class="tree-line"><span class="tree-folder" data-preview="CLAUDE.md">CLAUDE.md</span></div>
+        </div>
+      </div>
+      <div class="pillar">
+        <h2>Implementation Plans</h2>
+        <p>The agent brainstorms with you until it understands your intent deeply, generates a spec for review, builds a plan, and deploys subagents to implement it.</p>
+        <div class="pipeline" style="margin-top:1.4em;">
+          <span class="pill-sm">brainstorm</span><span class="pill-arrow">&rarr;</span><span class="pill-sm">spec</span><span class="pill-arrow">&rarr;</span><span class="pill-sm">AI review</span><span class="pill-arrow">&rarr;</span><span class="pill-sm">human review</span><span class="pill-arrow">&rarr;</span><span class="pill-sm">plan</span><span class="pill-arrow">&rarr;</span><span class="pill-sm">implement</span>
+        </div>
+        <div class="mini-chat" style="margin-top:1.6em;">
+          <div class="chat-bubble chat-human">Add caching for the API responses</div>
+          <div class="chat-bubble chat-agent">Which endpoints? What invalidation strategy?</div>
+          <div class="chat-bubble chat-human">User endpoints. Invalidate on write.</div>
+          <div class="chat-bubble chat-agent">Cache warming on deploy? And TTL?</div>
+          <div class="chat-bubble chat-human">No warming. 5 min TTL.</div>
+          <div class="chat-bubble chat-agent" style="opacity:0.4;">&hellip;</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 4: Today you build both -->
+  <div class="slide" data-slide="4" data-section="Recap">
+    <h1>Today you build <strong>both</strong></h1>
+    <div class="subtitle">You watched the webinar. Now you do it for real, on your actual codebase.</div>
+    <div class="body" style="margin-top:2.5em;">By end of day you'll have a working context setup committed to your repo and the experience of using it to build a feature.</div>
+  </div>
+
+
+  <!-- 5: You have an existing project -->
+  <div class="slide" data-slide="5" data-section="Your challenge">
+    <div class="section-label">Your challenge</div>
+    <h1>You have an existing project</h1>
+    <div class="subtitle">You have a large Flutter app with 1100+ story points remaining and a Q4 deadline. The original code was started by a consultancy. Now it's yours &mdash; and you need to accelerate.</div>
+  </div>
+
+
+  <!-- 6: The temptation -->
+  <div class="slide" data-slide="6" data-section="Your challenge">
+    <h1>The temptation</h1>
+    <div class="big-quote">"Just let the agent read the codebase and generate the docs."</div>
+    <ul class="danger-list body" style="margin-top:2.5em;">
+      <li>The agent codifies what <em>is</em>, not what <em>should be</em></li>
+      <li>Dead code, inconsistent patterns, and questionable decisions become ground truth</li>
+      <li>Every future agent session inherits those flawed assumptions</li>
+    </ul>
+  </div>
+
+
+  <!-- 7: The right approach -->
+  <div class="slide" data-slide="7" data-section="Your challenge">
+    <h1>The right approach</h1>
+    <div class="subtitle" style="margin-bottom:2em;"><strong>Human decides, agent assists.</strong></div>
+    <div class="body">
+      <ul>
+        <li>You read the code <em>with</em> the agent's help &mdash; it's great at exploring and explaining</li>
+        <li>But <strong>you</strong> decide what the architecture should be going forward</li>
+        <li>The DNA documents encode your intent, not a snapshot of legacy code</li>
+      </ul>
+    </div>
+  </div>
+
+
+  <!-- 8: Where to start -->
+  <div class="slide" data-slide="8" data-section="Your challenge">
+    <h1>Where to start</h1>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <strong data-preview="PRODUCT.md">PRODUCT.md</strong>
+          <span class="dim">You know what you're building. The agent doesn't need code for this.</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <strong data-preview="TECH_DECISIONS.md">TECH_DECISIONS.md</strong>
+          <span class="dim">What conventions and tools going forward. What to keep, what to change.</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <strong data-preview="ARCHITECTURE.md">ARCHITECTURE.md</strong>
+          <span class="dim">What exists and where things go. Document how TinyController talks to the robots and the backend &mdash; the communication stack, the mission system, the map framework. These are the interfaces an agent will guess wrong about.</span>
+        </div>
+      </div>
+    </div>
+    <div class="body" style="margin-top:2.5em; font-style:italic;">
+      These don't need to be complete. DNA grows as you build. Start with what you know now.
+    </div>
+  </div>
+
+
+  <!-- 9: Context structure -->
+  <div class="slide" data-slide="9" data-section="Context structure">
+    <div class="section-label">Context structure</div>
+    <h1>Five layers of context</h1>
+    <div class="code-block" id="layers-code"><span class="comment">DNA files        </span>   <span class="highlight">What the project is</span>
+  <span data-preview="PRODUCT.md">PRODUCT.md</span>  <span data-preview="TECH_DECISIONS.md">TECH_DECISIONS.md</span>  <span data-preview="ARCHITECTURE.md">ARCHITECTURE.md</span>  <span data-preview="DEVELOPMENT.md">DEVELOPMENT.md</span>
+
+<span class="comment">CLAUDE.md        </span>   <span class="highlight">How the agent works</span>
+  Workflow, issue format, "about the human"
+
+<span class="comment">State            </span>   <span class="highlight">What not to forget</span>
+  <span data-preview="DEFERRED.md">DEFERRED.md</span>  <span data-preview="UNTESTED.md">UNTESTED.md</span>  <span data-preview="HUMAN_TODO.md">HUMAN_TODO.md</span>
+
+<span class="comment">Commands & hooks </span>   <span class="highlight">Reusable workflows</span>
+  /cleanse  /ship  lint-check.sh
+
+<span class="comment">Skills           </span>   <span class="highlight">On-demand expertise</span>
+  superpowers  impeccable  skills.sh</div>
+  </div>
+
+
+  <!-- 10: DNA files -->
+  <div class="slide" data-slide="10" data-section="Context structure">
+    <div class="section-label">Layer 1</div>
+    <h1>DNA files</h1>
+    <div class="dna-list">
+      <div class="dna-item">
+        <span class="filename" data-preview="PRODUCT.md">PRODUCT.md</span>
+        <span class="desc">Product vision, features, scope</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="TECH_DECISIONS.md">TECH_DECISIONS.md</span>
+        <span class="desc">Technology rulings &mdash; the agent checks this before every choice</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="ARCHITECTURE.md">ARCHITECTURE.md</span>
+        <span class="desc">File structure, data models, API contracts</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="DEVELOPMENT.md">DEVELOPMENT.md</span>
+        <span class="desc">Setup, testing, deployment &mdash; so the agent can run your project</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="DESIGN.md">DESIGN.md</span>
+        <span class="desc">Visual design system</span>
+        <span class="optional">(optional)</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="UI_SPEC.md">UI_SPEC.md</span>
+        <span class="desc">Screen-by-screen UI specification</span>
+        <span class="optional">(optional)</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 11: CLAUDE.md -->
+  <div class="slide" data-slide="11" data-section="Context structure">
+    <div class="section-label">Layer 2</div>
+    <h1 data-preview="CLAUDE.md">CLAUDE.md</h1>
+    <div class="subtitle" style="margin-bottom:2em;">Teaching the agent how to work</div>
+    <div class="pillars">
+      <div class="pillar">
+        <h2>The Workflow</h2>
+        <p>Read DNA &rarr; plan &rarr; implement &rarr; update DNA</p>
+        <p style="margin-top:0.8em;">DNA is always updated <em>before</em> the code that depends on it.</p>
+      </div>
+      <div class="pillar">
+        <h2>"About the Human"</h2>
+        <p>Your expertise, your blind spots, how you like to collaborate.</p>
+        <p style="margin-top:0.8em;">This changes how the agent explains things, what it assumes, and when it asks vs. just builds.</p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 12: Operational state -->
+  <div class="slide" data-slide="12" data-section="Context structure">
+    <div class="section-label">Layer 3</div>
+    <h1>Operational state</h1>
+    <div class="subtitle" style="margin-bottom:1em;">Files that prevent things from falling through cracks.</div>
+    <div class="dna-list">
+      <div class="dna-item">
+        <span class="filename" data-preview="DEFERRED.md">DEFERRED.md</span>
+        <span class="desc">Things you're skipping <em>on purpose</em>, with a trigger for when they become urgent</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="UNTESTED.md">UNTESTED.md</span>
+        <span class="desc">Changes that need human eyes &mdash; visual and interactive verification</span>
+      </div>
+      <div class="dna-item">
+        <span class="filename" data-preview="HUMAN_TODO.md">HUMAN_TODO.md</span>
+        <span class="desc">Tasks that genuinely require human action</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 13: Commands -->
+  <div class="slide" data-slide="13" data-section="Context structure">
+    <div class="section-label">Layer 4</div>
+    <h1>Commands</h1>
+    <div class="subtitle" style="margin-bottom:1.5em;">Repeatable workflows become one-word invocations.</div>
+    <div class="pillars">
+      <div class="pillar">
+        <h2 style="font-family:var(--mono); font-weight:500;" data-preview="cleanse.md">/cleanse</h2>
+        <p>Audit DNA against the codebase. Shallow or deep. Catches drift before it compounds.</p>
+      </div>
+      <div class="pillar">
+        <h2 style="font-family:var(--mono); font-weight:500;" data-preview="ship.md">/ship</h2>
+        <p>Merge PR, update issues, clean up branches and worktrees.</p>
+      </div>
+    </div>
+    <div class="body" style="margin-top:3em; font-style:italic;">
+      Any workflow you repeat becomes a command. You'll create your own during the workshop.
+    </div>
+  </div>
+
+
+  <!-- 14: Skills -->
+  <div class="slide" data-slide="14" data-section="Context structure">
+    <div class="section-label">Layer 5</div>
+    <h1>Skills</h1>
+    <div class="subtitle" style="margin-bottom:1.5em;">On-demand expertise &mdash; injected only when triggered, not always in context.</div>
+    <div class="pillars">
+      <div class="pillar">
+        <h2>Not persistent context</h2>
+        <p>DNA and CLAUDE.md are loaded every session. Skills activate on specific triggers &mdash; keeping context lean and focused.</p>
+        <p style="margin-top:0.8em;">Team skills go in <span style="font-family:var(--mono); color:var(--accent);">.claude/skills/</span> &mdash; shared via git, used by everyone.</p>
+        <p style="margin-top:0.4em;">Personal skills in <span style="font-family:var(--mono); color:var(--accent);">~/.claude/skills/</span></p>
+      </div>
+      <div class="pillar">
+        <h2>Recommended plugins</h2>
+        <p><strong style="color:var(--accent);">superpowers</strong> &mdash; structured planning &amp; execution pipeline</p>
+        <p style="margin-top:0.6em;"><strong style="color:var(--accent);">impeccable</strong> &mdash; frontend design quality &amp; polish</p>
+        <p style="margin-top:1em;">Discover and install community skills at <strong style="color:var(--accent);">skills.sh</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15: From idea to plan -->
+  <div class="slide" data-slide="15" data-section="The workflow">
+    <div class="section-label">The workflow</div>
+    <h1>From idea to plan</h1>
+    <div class="pillars">
+      <div class="pillar" style="border-left:none; padding-left:0;">
+        <div class="workflow-chat" style="margin-top:0;">
+          <div class="wc-bubble wc-human">Add offline mode so operators can keep working when connectivity drops</div>
+          <div class="wc-bubble wc-agent">Which data needs to be available offline?</div>
+          <div class="wc-bubble wc-human">Missions and map tiles.</div>
+          <div class="wc-bubble wc-agent">How should conflicts resolve on reconnect?</div>
+          <div class="wc-bubble wc-human">Last-write-wins. Queue commands, auto-execute on reconnect.</div>
+          <div class="wc-bubble wc-agent" style="opacity:0.4;">&hellip;</div>
+        </div>
+      </div>
+      <div class="pillar">
+        <div class="pipeline-vertical">
+          <span class="pill active">Brainstorm</span>
+          <span class="pill-arrow-down">&darr;</span>
+          <span class="pill">Generate spec</span>
+          <span class="pill-arrow-down">&darr;</span>
+          <span class="pill">AI review</span>
+          <span class="pill-arrow-down">&darr;</span>
+          <span class="pill">Human review</span>
+          <span class="pill-arrow-down">&darr;</span>
+          <span class="pill">Generate plan</span>
+          <span class="pill-arrow-down">&darr;</span>
+          <span class="pill">Subagents implement</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16: Where work comes from -->
+  <div class="slide" data-slide="16" data-section="The workflow">
+    <h1>Where work comes from</h1>
+    <div class="entry-points">
+      <div class="entry-point">
+        <h2>Direct request</h2>
+        <p>You tell the agent what to build. It brainstorms and plans with you.</p>
+      </div>
+      <div class="entry-point">
+        <h2>Meeting notes</h2>
+        <p>Record a meeting, feed the transcript to the agent. It extracts action items and creates Jira tickets &mdash; especially powerful with project context.</p>
+      </div>
+      <div class="entry-point">
+        <h2>Existing tickets</h2>
+        <p>Someone creates a Jira ticket. The agent fetches it and starts from there.</p>
+      </div>
+    </div>
+    <div class="body" style="margin-top:2.5em; font-style:italic;">All three converge on the same planning pipeline.</div>
+  </div>
+
+
+  <!-- 17: Your agent talks to Jira -->
+  <div class="slide" data-slide="17" data-section="The workflow">
+    <h1>Your agent talks to Jira</h1>
+    <div class="subtitle" style="margin-bottom:0.5em;">MCP servers connect the agent to external tools.</div>
+    <ul class="mcp-list">
+      <li>Extract action items from a meeting transcript &rarr; create tickets in Jira</li>
+      <li>Fetch a ticket and start brainstorming from it</li>
+      <li>Move tickets through statuses as the agent works</li>
+      <li>Link PRs when done</li>
+    </ul>
+    <div class="code-block" style="max-width:52em;">claude mcp add atlassian-jira \
+  -e JIRA_URL=https://your-domain.atlassian.net \
+  -e JIRA_USERNAME=your-email@company.com \
+  -e JIRA_API_TOKEN=your-api-token \
+  -- uvx mcp-atlassian</div>
+    <div class="body" style="margin-top:1.2em;">Same concept works for Confluence, GitHub, Slack, etc.</div>
+  </div>
+
+
+  <!-- 18: Today's schedule -->
+  <div class="slide" data-slide="18" data-section="Today's plan">
+    <div class="section-label">Today's plan</div>
+    <h1>Today's schedule</h1>
+    <div class="schedule">
+      <div class="schedule-block">
+        <h2>Morning: Bootstrap DNA</h2>
+        <ul>
+          <li>Start with PRODUCT.md and TECH_DECISIONS.md</li>
+          <li>Then ARCHITECTURE.md &mdash; agent explores, you decide</li>
+          <li>Goal: a DNA folder you can commit today</li>
+        </ul>
+      </div>
+      <div class="schedule-block">
+        <h2>Afternoon: Build something</h2>
+        <ul>
+          <li>Pick a feature or fix from your backlog</li>
+          <li>Brainstorm &rarr; plan &rarr; implement &rarr; PR</li>
+          <li>Experience the difference context makes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 19: What success looks like -->
+  <div class="slide" data-slide="19" data-section="Today's plan">
+    <h1>What success looks like</h1>
+    <ul class="check-list">
+      <li>A context setup committed to your repo that every agent session will use from now on</li>
+      <li>The experience of going through the full workflow at least once</li>
+      <li>Custom slash commands that fit your team's process</li>
+    </ul>
+  </div>
+
+</div>
+
+<div class="agenda-bar hidden" id="agendaBar">
+  <span class="agenda-bar-item" data-section="Recap">Recap</span>
+  <span class="agenda-bar-item" data-section="Your challenge">Your challenge</span>
+  <span class="agenda-bar-item" data-section="Context structure">Context structure</span>
+  <span class="agenda-bar-item" data-section="The workflow">The workflow</span>
+  <span class="agenda-bar-item" data-section="Today's plan">Today's plan</span>
+</div>
+<div class="counter"><span id="current">1</span> / <span id="total">19</span></div>
+<button class="lang-toggle" id="langToggle" title="Toggle language">EN</button>
+<button class="theme-toggle" id="themeToggle" title="Toggle theme">☀</button>
+
+<div class="file-preview-backdrop" id="previewBackdrop"></div>
+<div class="file-preview-modal" id="previewModal">
+  <div class="file-preview-title" id="previewTitle"></div>
+  <div class="file-preview-body" id="previewBody"></div>
+</div>
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const langBtn = document.getElementById('langToggle');
+  let current = 0;
+  let lang = 'en';
+  let theme = 'dark';
+  const themeBtn = document.getElementById('themeToggle');
+
+  // ---- Translation data ----
+  // Each entry: [cssSelector within slide, enHTML, daHTML]
+  // Selectors scoped to [data-slide="N"]
+  const T = {
+    1: {
+      '.section-label': ['Workshop', 'Workshop'],
+      'h1': ['Context Engineering', 'Context Engineering'],
+      '.subtitle': ['From theory to practice', 'Fra teori til praksis'],
+    },
+    2: {
+      '.section-label': ['Overview', 'Overblik'],
+      'h1': ['Presentation agenda', 'Pr\u00e6sentationsagenda'],
+      '.step:nth-child(1) strong': ['Recap', 'Opsummering'],
+      '.step:nth-child(1) .dim': ['The two pillars of context engineering', 'De to s\u00f8jler i context engineering'],
+      '.step:nth-child(2) strong': ['Your challenge', 'Jeres case'],
+      '.step:nth-child(2) .dim': ['Bootstrapping context for an existing project', 'Bootstrapping af kontekst for et eksisterende projekt'],
+      '.step:nth-child(3) strong': ['Context structure', 'Kontekststruktur'],
+      '.step:nth-child(3) .dim': ['Five layers of context \u2014 DNA, workflow, state, commands, skills', 'Fem lag af kontekst \u2014 DNA, workflow, tilstand, kommandoer, skills'],
+      '.step:nth-child(4) strong': ['The workflow', 'Workflowet'],
+      '.step:nth-child(4) .dim': ['From idea to implementation plan', 'Fra id\u00e9 til implementeringsplan'],
+      '.step:nth-child(5) strong': ['Today\u2019s plan', 'Dagens plan'],
+      '.step:nth-child(5) .dim': ['Bootstrap DNA for your codebase, then build a feature with it', 'Bootstrap DNA for jeres kodebase, byg derefter en feature med det'],
+    },
+    3: {
+      '.section-label': ['Recap', 'Opsummering'],
+      'h1': ['The two pillars', 'De to s\u00f8jler'],
+      '.pillar:nth-child(1) h2': ['Persistent Context', 'Persistent kontekst'],
+      '.pillar:nth-child(1) p:first-of-type': [
+        'Structured documents that live in your repo and tell agents what the project is &mdash; architecture, conventions, product definition, known quirks.',
+        'Strukturerede dokumenter i dit repo der fort\u00e6ller agenter hvad projektet er &mdash; arkitektur, konventioner, produktdefinition, kendte quirks.'
+      ],
+      '.pillar:nth-child(1) p:last-of-type': [
+        'Written once, read by every agent, every session.',
+        'Skrevet \u00e9n gang, l\u00e6st af hver agent, hver session.'
+      ],
+      '.pillar:nth-child(2) h2': ['Implementation Plans', 'Implementeringsplaner'],
+      '.pillar:nth-child(2) p': [
+        'The agent brainstorms with you until it understands your intent deeply, generates a spec for review, builds a plan, and deploys subagents to implement it.',
+        'Agenten brainstormer med jer indtil den forst\u00e5r jeres intention dybt, genererer en spec til review, bygger en plan, og deployerer subagenter til at implementere den.'
+      ],
+    },
+    4: {
+      'h1': ['Today you build <strong>both</strong>', 'I dag bygger I <strong>begge dele</strong>'],
+      '.subtitle': [
+        'You watched the webinar. Now you do it for real, on your actual codebase.',
+        'I har set webinaret. Nu g\u00f8r I det for alvor, p\u00e5 jeres egen kodebase.'
+      ],
+      '.body': [
+        'By end of day you\u2019ll have a working context setup committed to your repo and the experience of using it to build a feature.',
+        'Ved dagens slutning har I et fungerende context-setup committet til jeres repo og erfaringen med at bruge det til at bygge en feature.'
+      ],
+    },
+    5: {
+      '.section-label': ['Your challenge', 'Jeres case'],
+      'h1': ['You have an existing project', 'I har et eksisterende projekt'],
+      '.subtitle': [
+        'You have a large Flutter app with 1100+ story points remaining and a Q4 deadline. The original code was started by a consultancy. Now it\u2019s yours \u2014 and you need to accelerate.',
+        'I har en stor Flutter-app med 1100+ story points tilbage og en Q4-deadline. Den oprindelige kode blev startet af et konsulentfirma. Nu er den jeres \u2014 og I skal accelerere.'
+      ],
+    },
+    6: {
+      'h1': ['The temptation', 'Fristelsen'],
+      '.big-quote': [
+        '\u201cJust let the agent read the codebase and generate the docs.\u201d',
+        '\u201cLad bare agenten l\u00e6se kodebasen og generere dokumentationen.\u201d'
+      ],
+      '.danger-list li:nth-child(1)': [
+        'The agent codifies what <em>is</em>, not what <em>should be</em>',
+        'Agenten kodificerer hvad der <em>er</em>, ikke hvad der <em>b\u00f8r v\u00e6re</em>'
+      ],
+      '.danger-list li:nth-child(2)': [
+        'Dead code, inconsistent patterns, and questionable decisions become ground truth',
+        'D\u00f8d kode, inkonsekvente m\u00f8nstre og tvivlsomme beslutninger bliver til sandhed'
+      ],
+      '.danger-list li:nth-child(3)': [
+        'Every future agent session inherits those flawed assumptions',
+        'Hver fremtidig agent-session arver de fejlagtige antagelser'
+      ],
+    },
+    7: {
+      'h1': ['The right approach', 'Den rigtige tilgang'],
+      '.subtitle strong': [
+        'Human decides, agent assists.',
+        'Mennesket beslutter, agenten assisterer.'
+      ],
+      '.body li:nth-child(1)': [
+        'You read the code <em>with</em> the agent\u2019s help &mdash; it\u2019s great at exploring and explaining',
+        'I l\u00e6ser koden <em>med</em> agentens hj\u00e6lp &mdash; den er fantastisk til at udforske og forklare'
+      ],
+      '.body li:nth-child(2)': [
+        'But <strong>you</strong> decide what the architecture should be going forward',
+        'Men <strong>I</strong> beslutter hvad arkitekturen skal v\u00e6re fremadrettet'
+      ],
+      '.body li:nth-child(3)': [
+        'The DNA documents encode your intent, not a snapshot of legacy code',
+        'DNA-dokumenterne koder jeres intention, ikke et snapshot af legacy-kode'
+      ],
+    },
+    8: {
+      'h1': ['Where to start', 'Hvor man starter'],
+      '.step:nth-child(1) .dim': [
+        'You know what you\u2019re building. The agent doesn\u2019t need code for this.',
+        'I ved hvad I bygger. Agenten beh\u00f8ver ikke kode til dette.'
+      ],
+      '.step:nth-child(2) .dim': [
+        'What conventions and tools going forward. What to keep, what to change.',
+        'Hvilke konventioner og v\u00e6rkt\u00f8jer fremadrettet. Hvad der skal beholdes, hvad der skal \u00e6ndres.'
+      ],
+      '.step:nth-child(3) .dim': [
+        'What exists and where things go. Document how TinyController talks to the robots and the backend &mdash; the communication stack, the mission system, the map framework. These are the interfaces an agent will guess wrong about.',
+        'Hvad der eksisterer og hvor tingene h\u00f8rer til. Dokumenter hvordan TinyController kommunikerer med robotterne og backenden &mdash; kommunikationsstakken, missionssystemet, kort-frameworket. Det er de interfaces en agent g\u00e6tter forkert p\u00e5.'
+      ],
+      '.body': [
+        'These don\u2019t need to be complete. DNA grows as you build. Start with what you know now.',
+        'De beh\u00f8ver ikke v\u00e6re komplette. DNA vokser mens I bygger. Start med det I ved nu.'
+      ],
+    },
+    9: {
+      '.section-label': ['Context structure', 'Kontekststruktur'],
+      'h1': ['Five layers of context', 'Fem lag af kontekst'],
+      '#layers-code': [
+        '<span class="comment">DNA files        </span>   <span class="highlight">What the project is</span>\n  <span data-preview="PRODUCT.md">PRODUCT.md</span>  <span data-preview="TECH_DECISIONS.md">TECH_DECISIONS.md</span>  <span data-preview="ARCHITECTURE.md">ARCHITECTURE.md</span>  <span data-preview="DEVELOPMENT.md">DEVELOPMENT.md</span>\n\n<span class="comment">CLAUDE.md        </span>   <span class="highlight">How the agent works</span>\n  Workflow, issue format, "about the human"\n\n<span class="comment">State            </span>   <span class="highlight">What not to forget</span>\n  <span data-preview="DEFERRED.md">DEFERRED.md</span>  <span data-preview="UNTESTED.md">UNTESTED.md</span>  <span data-preview="HUMAN_TODO.md">HUMAN_TODO.md</span>\n\n<span class="comment">Commands & hooks </span>   <span class="highlight">Reusable workflows</span>\n  <span data-preview="cleanse.md">/cleanse</span>  <span data-preview="ship.md">/ship</span>  lint-check.sh\n\n<span class="comment">Skills           </span>   <span class="highlight">On-demand expertise</span>\n  superpowers  impeccable  skills.sh',
+        '<span class="comment">DNA-filer          </span> <span class="highlight">Hvad projektet er</span>\n  <span data-preview="PRODUCT.md">PRODUCT.md</span>  <span data-preview="TECH_DECISIONS.md">TECH_DECISIONS.md</span>  <span data-preview="ARCHITECTURE.md">ARCHITECTURE.md</span>  <span data-preview="DEVELOPMENT.md">DEVELOPMENT.md</span>\n\n<span class="comment">CLAUDE.md          </span> <span class="highlight">S\u00e5dan arbejder agenten</span>\n  Workflow, issue-format, "om mennesket"\n\n<span class="comment">Tilstand           </span> <span class="highlight">Hvad der ikke m\u00e5 glemmes</span>\n  DEFERRED.md  UNTESTED.md  HUMAN_TODO.md\n\n<span class="comment">Kommandoer & hooks </span> <span class="highlight">Genbrugelige workflows</span>\n  <span data-preview="cleanse.md">/cleanse</span>  <span data-preview="ship.md">/ship</span>  lint-check.sh\n\n<span class="comment">Skills             </span> <span class="highlight">On-demand ekspertise</span>\n  superpowers  impeccable  skills.sh'
+      ],
+    },
+    10: {
+      'h1': ['DNA files', 'DNA-filer'],
+      '.dna-item:nth-child(1) .desc': ['Product vision, features, scope', 'Produktvision, features, scope'],
+      '.dna-item:nth-child(2) .desc': [
+        'Technology rulings &mdash; the agent checks this before every choice',
+        'Teknologibeslutninger &mdash; agenten tjekker dette f\u00f8r hvert valg'
+      ],
+      '.dna-item:nth-child(3) .desc': ['File structure, data models, API contracts', 'Filstruktur, datamodeller, API-kontrakter'],
+      '.dna-item:nth-child(4) .desc': [
+        'Setup, testing, deployment &mdash; so the agent can run your project',
+        'Ops\u00e6tning, test, deployment &mdash; s\u00e5 agenten kan k\u00f8re jeres projekt'
+      ],
+      '.dna-item:nth-child(5) .desc': ['Visual design system', 'Visuelt designsystem'],
+      '.dna-item:nth-child(6) .desc': ['Screen-by-screen UI specification', 'Sk\u00e6rm-for-sk\u00e6rm UI-specifikation'],
+    },
+    11: {
+      'h1': ['CLAUDE.md', 'CLAUDE.md'],
+      '.subtitle': ['Teaching the agent how to work', 'L\u00e6r agenten at arbejde'],
+      '.pillar:nth-child(1) h2': ['The Workflow', 'Workflowet'],
+      '.pillar:nth-child(1) p:first-of-type': [
+        'Read DNA &rarr; plan &rarr; implement &rarr; update DNA',
+        'L\u00e6s DNA &rarr; planl\u00e6g &rarr; implementer &rarr; opdater DNA'
+      ],
+      '.pillar:nth-child(1) p:last-of-type': [
+        'DNA is always updated <em>before</em> the code that depends on it.',
+        'DNA opdateres altid <em>f\u00f8r</em> den kode der afh\u00e6nger af det.'
+      ],
+      '.pillar:nth-child(2) h2': ['\u201cAbout the Human\u201d', '\u201cOm mennesket\u201d'],
+      '.pillar:nth-child(2) p:first-of-type': [
+        'Your expertise, your blind spots, how you like to collaborate.',
+        'Jeres ekspertise, jeres blinde punkter, hvordan I gerne vil samarbejde.'
+      ],
+      '.pillar:nth-child(2) p:last-of-type': [
+        'This changes how the agent explains things, what it assumes, and when it asks vs. just builds.',
+        'Det \u00e6ndrer hvordan agenten forklarer ting, hvad den antager, og hvorn\u00e5r den sp\u00f8rger vs. bare bygger.'
+      ],
+    },
+    12: {
+      'h1': ['Operational state', 'Operationel tilstand'],
+      '.subtitle': [
+        'Files that prevent things from falling through cracks.',
+        'Filer der forhindrer ting i at falde mellem to stole.'
+      ],
+      '.dna-item:nth-child(1) .desc': [
+        'Things you\u2019re skipping <em>on purpose</em>, with a trigger for when they become urgent',
+        'Ting I bevidst springer over, med en trigger for hvorn\u00e5r de bliver akutte'
+      ],
+      '.dna-item:nth-child(2) .desc': [
+        'Changes that need human eyes &mdash; visual and interactive verification',
+        '\u00c6ndringer der kr\u00e6ver menneskelige \u00f8jne &mdash; visuel og interaktiv verifikation'
+      ],
+      '.dna-item:nth-child(3) .desc': [
+        'Tasks that genuinely require human action',
+        'Opgaver der reelt kr\u00e6ver menneskelig handling'
+      ],
+    },
+    13: {
+      'h1': ['Commands', 'Kommandoer'],
+      '.subtitle': [
+        'Repeatable workflows become one-word invocations.',
+        'Gentagelige workflows bliver \u00e9n-ords kommandoer.'
+      ],
+      '.pillar:nth-child(1) p': [
+        'Audit DNA against the codebase. Shallow or deep. Catches drift before it compounds.',
+        'Audit\u00e9r DNA mod kodebasen. Overfladisk eller dybt. Fanger drift f\u00f8r det hober sig op.'
+      ],
+      '.pillar:nth-child(2) p': [
+        'Merge PR, update issues, clean up branches and worktrees.',
+        'Merge PR, opdater issues, ryd op i branches og worktrees.'
+      ],
+      '.body': [
+        'Any workflow you repeat becomes a command. You\u2019ll create your own during the workshop.',
+        'Ethvert workflow I gentager bliver til en kommando. I laver jeres egne under workshoppen.'
+      ],
+    },
+    14: {
+      '.section-label': ['Layer 5', 'Lag 5'],
+      'h1': ['Skills', 'Skills'],
+      '.subtitle': [
+        'On-demand expertise \u2014 injected only when triggered, not always in context.',
+        'On-demand ekspertise \u2014 injiceres kun n\u00e5r det trigges, ikke altid i kontekst.'
+      ],
+      '.pillar:nth-child(1) h2': ['Not persistent context', 'Ikke persistent kontekst'],
+      '.pillar:nth-child(1) p:nth-of-type(1)': [
+        'DNA and CLAUDE.md are loaded every session. Skills activate on specific triggers \u2014 keeping context lean and focused.',
+        'DNA og CLAUDE.md indl\u00e6ses hver session. Skills aktiveres p\u00e5 specifikke triggers \u2014 holder konteksten slank og fokuseret.'
+      ],
+      '.pillar:nth-child(1) p:nth-of-type(2)': [
+        'Team skills go in <span style="font-family:var(--mono); color:var(--accent);">.claude/skills/</span> \u2014 shared via git, used by everyone.',
+        'Team-skills placeres i <span style="font-family:var(--mono); color:var(--accent);">.claude/skills/</span> \u2014 delt via git, brugt af alle.'
+      ],
+      '.pillar:nth-child(1) p:nth-of-type(3)': [
+        'Personal skills in <span style="font-family:var(--mono); color:var(--accent);">~/.claude/skills/</span>',
+        'Personlige skills i <span style="font-family:var(--mono); color:var(--accent);">~/.claude/skills/</span>'
+      ],
+      '.pillar:nth-child(2) h2': ['Recommended plugins', 'Anbefalede plugins'],
+      '.pillar:nth-child(2) p:nth-of-type(1)': [
+        '<strong style="color:var(--accent);">superpowers</strong> \u2014 structured planning &amp; execution pipeline',
+        '<strong style="color:var(--accent);">superpowers</strong> \u2014 struktureret planl\u00e6gnings- og eksekveringspipeline'
+      ],
+      '.pillar:nth-child(2) p:nth-of-type(2)': [
+        '<strong style="color:var(--accent);">impeccable</strong> \u2014 frontend design quality &amp; polish',
+        '<strong style="color:var(--accent);">impeccable</strong> \u2014 frontend-designkvalitet og polish'
+      ],
+      '.pillar:nth-child(2) p:nth-of-type(3)': [
+        'Discover and install community skills at <strong style="color:var(--accent);">skills.sh</strong>',
+        'Opdag og installer community-skills p\u00e5 <strong style="color:var(--accent);">skills.sh</strong>'
+      ],
+    },
+    15: {
+      '.section-label': ['The workflow', 'Workflowet'],
+      'h1': ['From idea to plan', 'Fra id\u00e9 til plan'],
+      '.wc-bubble.wc-human:nth-child(1)': [
+        'Add offline mode so operators can keep working when connectivity drops',
+        'Tilf\u00f8j offline-tilstand s\u00e5 operat\u00f8rer kan forts\u00e6tte n\u00e5r forbindelsen falder'
+      ],
+      '.wc-bubble.wc-agent:nth-child(2)': [
+        'Which data needs to be available offline?',
+        'Hvilke data skal v\u00e6re tilg\u00e6ngelige offline?'
+      ],
+      '.wc-bubble.wc-human:nth-child(3)': [
+        'Missions and map tiles.',
+        'Missioner og kortfliser.'
+      ],
+      '.wc-bubble.wc-agent:nth-child(4)': [
+        'How should conflicts resolve on reconnect?',
+        'Hvordan skal konflikter l\u00f8ses ved genforbindelse?'
+      ],
+      '.wc-bubble.wc-human:nth-child(5)': [
+        'Last-write-wins. Queue commands, auto-execute on reconnect.',
+        'Sidste skrivning vinder. K\u00f8 kommandoer, k\u00f8r automatisk ved genforbindelse.'
+      ],
+    },
+    16: {
+      'h1': ['Where work comes from', 'Hvor arbejde kommer fra'],
+      '.entry-point:nth-child(1) h2': ['Direct request', 'Direkte forespørgsel'],
+      '.entry-point:nth-child(1) p': [
+        'You tell the agent what to build. It brainstorms and plans with you.',
+        'I fort\u00e6ller agenten hvad den skal bygge. Den brainstormer og planl\u00e6gger med jer.'
+      ],
+      '.entry-point:nth-child(2) h2': ['Meeting notes', 'M\u00f8denoter'],
+      '.entry-point:nth-child(2) p': [
+        'Record a meeting, feed the transcript to the agent. It extracts action items and creates Jira tickets &mdash; especially powerful with project context.',
+        'Optag et m\u00f8de, giv transkriptionen til agenten. Den udtr\u00e6kker handlingspunkter og opretter Jira-tickets &mdash; s\u00e6rligt kraftfuldt med projektkontekst.'
+      ],
+      '.entry-point:nth-child(3) h2': ['Existing tickets', 'Eksisterende tickets'],
+      '.entry-point:nth-child(3) p': [
+        'Someone creates a Jira ticket. The agent fetches it and starts from there.',
+        'Nogen opretter en Jira-ticket. Agenten henter den og starter derfra.'
+      ],
+      '.body': [
+        'All three converge on the same planning pipeline.',
+        'Alle tre m\u00f8des i den samme planl\u00e6gningspipeline.'
+      ],
+    },
+    17: {
+      'h1': ['Your agent talks to Jira', 'Jeres agent taler med Jira'],
+      '.subtitle': [
+        'MCP servers connect the agent to external tools.',
+        'MCP-servere forbinder agenten til eksterne v\u00e6rkt\u00f8jer.'
+      ],
+      '.mcp-list li:nth-child(1)': [
+        'Extract action items from a meeting transcript &rarr; create tickets in Jira',
+        'Udtr\u00e6k handlingspunkter fra et m\u00f8dereferat &rarr; opret tickets i Jira'
+      ],
+      '.mcp-list li:nth-child(2)': [
+        'Fetch a ticket and start brainstorming from it',
+        'Hent en ticket og start brainstorming derfra'
+      ],
+      '.mcp-list li:nth-child(3)': [
+        'Move tickets through statuses as the agent works',
+        'Flyt tickets gennem statusser mens agenten arbejder'
+      ],
+      '.mcp-list li:nth-child(4)': ['Link PRs when done', 'Link PRs n\u00e5r det er f\u00e6rdigt'],
+      '.body': [
+        'Same concept works for Confluence, GitHub, Slack, etc.',
+        'Samme koncept virker for Confluence, GitHub, Slack osv.'
+      ],
+    },
+    18: {
+      '.section-label': ['Let\u2019s go', 'Dagens plan'],
+      'h1': ['Today\u2019s schedule', 'Dagens program'],
+      '.schedule-block:nth-child(1) h2': ['Morning: Bootstrap DNA', 'Formiddag: Bootstrap DNA'],
+      '.schedule-block:nth-child(1) li:nth-child(1)': [
+        'Start with PRODUCT.md and TECH_DECISIONS.md',
+        'Start med PRODUCT.md og TECH_DECISIONS.md'
+      ],
+      '.schedule-block:nth-child(1) li:nth-child(2)': [
+        'Then ARCHITECTURE.md &mdash; agent explores, you decide',
+        'Derefter ARCHITECTURE.md &mdash; agenten udforsker, I beslutter'
+      ],
+      '.schedule-block:nth-child(1) li:nth-child(3)': [
+        'Goal: a DNA folder you can commit today',
+        'M\u00e5l: en DNA-mappe I kan committe i dag'
+      ],
+      '.schedule-block:nth-child(2) h2': ['Afternoon: Build something', 'Eftermiddag: Byg noget'],
+      '.schedule-block:nth-child(2) li:nth-child(1)': [
+        'Pick a feature or fix from your backlog',
+        'V\u00e6lg en feature eller fix fra jeres backlog'
+      ],
+      '.schedule-block:nth-child(2) li:nth-child(2)': [
+        'Brainstorm &rarr; plan &rarr; implement &rarr; PR',
+        'Brainstorm &rarr; plan &rarr; implementer &rarr; PR'
+      ],
+      '.schedule-block:nth-child(2) li:nth-child(3)': [
+        'Experience the difference context makes',
+        'Oplev forskellen kontekst g\u00f8r'
+      ],
+    },
+    19: {
+      'h1': ['What success looks like', 'Success ligner:'],
+      '.check-list li:nth-child(1)': [
+        'A context setup committed to your repo that every agent session will use from now on',
+        'Et context-setup committet til jeres repo som hver agent-session bruger fra nu af'
+      ],
+      '.check-list li:nth-child(2)': [
+        'The experience of going through the full workflow at least once',
+        'Erfaringen med at gennemg\u00e5 det fulde workflow mindst \u00e9n gang'
+      ],
+      '.check-list li:nth-child(3)': [
+        'Custom slash commands that fit your team\u2019s process',
+        'Brugerdefinerede slash-kommandoer der passer til jeres teams proces'
+      ],
+    },
+  };
+
+  const agendaBar = document.getElementById('agendaBar');
+  const agendaItems = agendaBar.querySelectorAll('.agenda-bar-item');
+
+  // Section name translations
+  const sectionT = {
+    'Recap': 'Opsummering',
+    'Your challenge': 'Jeres case',
+    'Context structure': 'Kontekststruktur',
+    'The workflow': 'Workflowet',
+    "Today\u2019s plan": 'Dagens plan',
+  };
+
+  function updateAgendaBar(section) {
+    // Hide on title slide, show everywhere else
+    if (!section && current === 0) {
+      agendaBar.classList.add('hidden');
+    } else {
+      agendaBar.classList.remove('hidden');
+    }
+    agendaItems.forEach(item => {
+      if (item.dataset.section === section) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
+  }
+
+  function refreshAgendaLang() {
+    agendaItems.forEach(item => {
+      const sec = item.dataset.section;
+      item.textContent = lang === 'da' && sectionT[sec] ? sectionT[sec] : sec;
+    });
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= slides.length) return;
+    slides[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    document.getElementById('current').textContent = current + 1;
+    updateAgendaBar(slides[current].dataset.section);
+  }
+
+  function setLang(newLang) {
+    lang = newLang;
+    langBtn.textContent = lang.toUpperCase();
+    const idx = lang === 'en' ? 0 : 1;
+    for (const [slideNum, selectors] of Object.entries(T)) {
+      const slide = document.querySelector(`[data-slide="${slideNum}"]`);
+      if (!slide) continue;
+      for (const [sel, texts] of Object.entries(selectors)) {
+        const el = slide.querySelector(sel);
+        if (el) el.innerHTML = texts[idx];
+      }
+    }
+    // Refresh agenda bar in new language
+    refreshAgendaLang();
+  }
+
+  langBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setLang(lang === 'en' ? 'da' : 'en');
+  });
+
+  function toggleTheme() {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    document.querySelector('.deck').classList.toggle('light-mode');
+    document.body.classList.toggle('light-mode');
+    themeBtn.textContent = theme === 'dark' ? '☀' : '☾';
+  }
+
+  themeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleTheme();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'l' || e.key === 'L') {
+      setLang(lang === 'en' ? 'da' : 'en');
+      return;
+    }
+    if (e.key === 't' || e.key === 'T') {
+      toggleTheme();
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      goTo(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goTo(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goTo(slides.length - 1);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.code-block') || e.target.closest('.lang-toggle') || e.target.closest('.theme-toggle') || e.target.closest('.agenda-bar') || e.target.closest('[data-preview]') || e.target.closest('.file-preview-modal') || e.target.closest('.file-preview-backdrop')) return;
+    if (e.clientX > window.innerWidth / 2) {
+      goTo(current + 1);
+    } else {
+      goTo(current - 1);
+    }
+  });
+
+  // Init agenda bar
+  updateAgendaBar(slides[0].dataset.section);
+
+  // ---- File preview modal ----
+  const previewModal = document.getElementById('previewModal');
+  const previewBackdrop = document.getElementById('previewBackdrop');
+  const previewTitle = document.getElementById('previewTitle');
+  const previewBody = document.getElementById('previewBody');
+
+  function highlightMd(text) {
+    const esc = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const lines = esc.split('\n');
+    let inComment = false;
+    let inCodeBlock = false;
+    const out = lines.map(line => {
+      // Track multi-line comments
+      if (inComment) {
+        if (line.includes('--&gt;')) { inComment = false; return '<span class="md-comment">' + line + '</span>'; }
+        return '<span class="md-comment">' + line + '</span>';
+      }
+      if (line.includes('&lt;!--') && !line.includes('--&gt;')) { inComment = true; return '<span class="md-comment">' + line + '</span>'; }
+      if (line.includes('&lt;!--') && line.includes('--&gt;')) return '<span class="md-comment">' + line + '</span>';
+      // Code blocks
+      if (line.trimStart().startsWith('```')) { inCodeBlock = !inCodeBlock; return '<span class="md-fence">' + line + '</span>'; }
+      if (inCodeBlock) return '<span class="md-code-line">' + line + '</span>';
+      // Headings
+      if (/^#{1,2}\s/.test(line)) return '<span class="md-h1">' + line + '</span>';
+      if (/^#{3,6}\s/.test(line)) return '<span class="md-h2">' + line + '</span>';
+      // Horizontal rules
+      if (/^---+\s*$/.test(line)) return '<span class="md-hr">' + line + '</span>';
+      // Inline formatting
+      line = line.replace(/\*\*(.+?)\*\*/g, '<span class="md-bold">**$1**</span>');
+      line = line.replace(/`([^`]+)`/g, '<span class="md-inline-code">`$1`</span>');
+      // List bullets
+      line = line.replace(/^(\s*)(- \[[ x]\])/, '$1<span class="md-bullet">$2</span>');
+      line = line.replace(/^(\s*)([-*]\s)/, '$1<span class="md-bullet">$2</span>');
+      return line;
+    });
+    return out.join('\n');
+  }
+
+  function showPreview(key) {
+    const id = 'file-' + key.replace(/\./g, '-');
+    const el = document.getElementById(id);
+    if (!el) return;
+    previewTitle.textContent = el.dataset.title;
+    previewBody.innerHTML = highlightMd(el.textContent);
+    previewModal.classList.add('visible');
+    previewBackdrop.classList.add('visible');
+  }
+
+  function hidePreview() {
+    previewModal.classList.remove('visible');
+    previewBackdrop.classList.remove('visible');
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-preview]');
+    if (target) {
+      e.stopPropagation();
+      showPreview(target.dataset.preview);
+      return;
+    }
+  });
+
+  previewBackdrop.addEventListener('click', hidePreview);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && previewModal.classList.contains('visible')) {
+      hidePreview();
+      e.stopPropagation();
+    }
+  });
+
+</script>
+
+<div id="fileStore" style="display:none;">
+<pre class="file-data" id="file-PRODUCT-md" data-title="AGENTS/DNA/PRODUCT.md"># Product
+
+## 1. Product Vision
+
+&lt;!-- What is this product? Who is it for? What problem does it solve? 2-3 paragraphs max.
+
+Example:
+&quot;Acme is a team task manager for small engineering teams. It replaces scattered
+Slack threads and spreadsheets with a structured board where tasks have owners,
+deadlines, and status tracking. Designed for teams of 3-15 who want something
+simpler than Jira but more structured than a shared doc.&quot;
+--&gt;
+
+---
+
+## 2. Core Problem
+
+&lt;!-- What specific pain does this solve? Be concrete.
+
+Example:
+&quot;Small teams lose track of who&#x27;s doing what. Tasks live in Slack threads that get
+buried, shared docs that nobody updates, and verbal agreements that get forgotten.
+Acme gives every task a home with an owner and a status.&quot;
+--&gt;
+
+---
+
+## 3. Users
+
+&lt;!-- Who uses this product? What are their roles and needs?
+
+Example:
+&quot;Team leads create and assign tasks. Developers update task status as they work.
+Both roles have full access — no permission model needed at this scale.&quot;
+--&gt;
+
+---
+
+## 4. Key Features
+
+&lt;!-- List the main features with brief descriptions. Group logically.
+
+Example:
+&quot;### Task Management
+- Create tasks with title, description, assignee, due date
+- Status workflow: Todo → In Progress → Done
+- Drag-and-drop reordering on the board view
+
+### Notifications
+- Email digest of tasks due today (daily, 8am)
+- @mention notifications in task comments&quot;
+--&gt;
+
+---
+
+## 5. Scope
+
+### In scope
+
+&lt;!-- What you&#x27;re building now. Be specific enough that an agent knows where the boundaries are. --&gt;
+
+### Out of scope
+
+&lt;!-- What you&#x27;re explicitly not building. This prevents agents from over-engineering. --&gt;
+</pre>
+<pre class="file-data" id="file-TECH_DECISIONS-md" data-title="AGENTS/DNA/TECH_DECISIONS.md"># Tech Decisions
+
+Flat lookup of technology rulings, organized by domain. No justifications — just decisions. If a decision needs explaining, the explanation goes in the issue that introduced it, not here.
+
+&lt;!-- This file is a quick-reference for agents. Keep entries short and scannable.
+When you make a technology choice or establish a convention, record it here.
+
+The format is: domain heading, then short declarative statements.
+--&gt;
+
+## Framework
+
+&lt;!-- Example:
+&quot;Next.js 15 with App Router, TypeScript strict mode
+Tailwind CSS v4, shadcn/ui for components
+adapter-node (long-lived server, not serverless)&quot;
+--&gt;
+
+## Data
+
+&lt;!-- Example:
+&quot;Postgres + Drizzle ORM
+UUIDs for primary keys
+Timestamps stored in UTC
+Soft delete via deleted_at on tasks and teams&quot;
+--&gt;
+
+## Auth
+
+&lt;!-- Example:
+&quot;NextAuth.js with Google OAuth
+Database sessions
+Session callback injects user.id into session object&quot;
+--&gt;
+
+## Testing
+
+&lt;!-- Example:
+&quot;Vitest for unit tests
+Playwright for E2E tests
+Integration tests run against a real test database, not mocks&quot;
+--&gt;
+
+## Conventions
+
+&lt;!-- Example:
+&quot;Tabs for indentation in all files
+Named exports only (no default exports)
+Service functions never import from route handlers — dependency flows one way&quot;
+--&gt;
+</pre>
+<pre class="file-data" id="file-ARCHITECTURE-md" data-title="AGENTS/DNA/ARCHITECTURE.md"># Architecture
+
+## File structure
+
+&lt;!-- Describe your project&#x27;s file organization. You don&#x27;t need to list every file — focus on
+the non-obvious structure that an agent wouldn&#x27;t guess from the file names alone.
+
+Example:
+&quot;The app follows a standard Next.js App Router structure. Key non-obvious files:
+- `src/lib/db.ts` — Drizzle ORM client, singleton
+- `src/lib/auth.ts` — NextAuth config, session helper
+- `src/jobs/` — background job handlers, registered in `src/jobs/register.ts`
+- `src/lib/services/` — business logic, one file per domain (tasks, users, notifications)&quot;
+
+Tip: include a command to print the current tree so agents can run it:
+--&gt;
+
+To see the current file tree, run:
+
+```bash
+tree src -I node_modules --dirsfirst
+```
+
+## Data models
+
+&lt;!-- If your project has a database, describe the key non-obvious schema details here.
+Don&#x27;t duplicate what&#x27;s obvious from the schema code — focus on the things an agent
+would get wrong without this context.
+
+Example:
+&quot;The source of truth for table schemas is `src/lib/db/schema.ts`. Read it directly
+rather than relying on this document.
+
+Key non-obvious details:
+- Task `position` is a float for drag-and-drop reordering (allows inserting between
+  two items without renumbering)
+- `team_members.role` is always &#x27;admin&#x27; for now — RBAC is deferred
+- Soft delete via `deleted_at` on tasks and teams. Comments are hard-deleted.&quot;
+--&gt;
+
+## Key patterns
+
+&lt;!-- Document any architectural patterns that aren&#x27;t standard framework conventions.
+
+Example:
+&quot;### Request validation
+All API route handlers validate input with Zod schemas before processing. Schemas
+live next to the route file (e.g. `src/app/api/tasks/schema.ts`).
+
+### Error handling
+Service functions throw typed errors (`NotFoundError`, `ValidationError`). The API
+layer catches these and maps to HTTP status codes. Services never return HTTP responses.&quot;
+--&gt;
+</pre>
+<pre class="file-data" id="file-DEVELOPMENT-md" data-title="AGENTS/DNA/DEVELOPMENT.md"># Development
+
+## Prerequisites
+
+&lt;!-- List what&#x27;s needed to run the project locally.
+
+Example:
+&quot;- Node.js 20+
+- pnpm
+- Docker (for local Postgres)&quot;
+--&gt;
+
+## Local setup
+
+&lt;!-- Step-by-step instructions to get the project running from scratch.
+
+Example:
+&quot;1. Install dependencies: `pnpm install`
+2. Start Postgres: `docker compose up -d`
+3. Copy env: `cp .env.example .env` and fill in your keys
+4. Run migrations: `pnpm db:migrate`
+5. Seed data: `pnpm db:seed`
+6. Start dev server: `pnpm dev`&quot;
+--&gt;
+
+## Environment variables
+
+&lt;!-- Document required and optional env vars.
+
+Example:
+&quot;Required:
+- `DATABASE_URL` — Postgres connection string
+- `AUTH_SECRET` — random string, min 32 chars (`openssl rand -hex 32`)
+
+Optional:
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — for Google OAuth (falls back to email/password if unset)&quot;
+--&gt;
+
+## Database
+
+&lt;!-- How to work with the database: migrations, seeding, resetting.
+
+Example:
+&quot;Generate a migration after schema changes:
+```bash
+pnpm db:generate
+```
+
+Apply migrations:
+```bash
+pnpm db:migrate
+```
+
+Reset database (wipe and rebuild):
+```bash
+docker compose down -v &amp;&amp; docker compose up -d
+pnpm db:migrate
+pnpm db:seed
+```&quot;
+--&gt;
+
+## Testing
+
+&lt;!-- How to run tests. Include both unit and integration if applicable.
+
+Example:
+&quot;Unit tests (fast, mocked dependencies):
+```bash
+pnpm test
+```
+
+Integration tests (real database):
+```bash
+pnpm test:integration
+```
+
+Always run both before declaring work done.&quot;
+--&gt;
+
+## Deployment
+
+&lt;!-- How the project is deployed. Include enough detail for an agent to deploy autonomously
+if you want that capability.
+
+Example:
+&quot;Deployed via GitHub Actions on push to main. CI builds a Docker image, pushes to
+GHCR, then SSHes into the VPS to pull and restart.
+
+Manual deploy:
+```bash
+ssh deploy@your-server &#x27;cd ~/app &amp;&amp; docker compose pull &amp;&amp; docker compose up -d&#x27;
+```&quot;
+--&gt;
+</pre>
+<pre class="file-data" id="file-DESIGN-md" data-title="AGENTS/DNA/DESIGN.md"># Design
+
+&lt;!-- OPTIONAL: Include this file if your project has a user interface.
+Delete it if your project is a CLI tool, library, API, or anything without a visual UI. --&gt;
+
+Design principles, visual direction, and aesthetic guardrails.
+
+## Users
+
+&lt;!-- Who uses the UI? What do they need from it?
+
+Example:
+&quot;Operations team managing deployments. They need at-a-glance status and fast drill-down
+into failures. Speed and clarity over aesthetics.&quot;
+--&gt;
+
+## Brand Personality
+
+&lt;!-- 3-5 adjectives that describe the feel. This guides agent decisions about tone and style.
+
+Example:
+&quot;Calm, precise, trustworthy. The tool handles sensitive data, so the interface must
+feel reliable — never flashy or uncertain.&quot;
+--&gt;
+
+## Aesthetic Direction
+
+&lt;!-- Describe the visual style concretely. Reference existing products if helpful.
+
+Example:
+&quot;Clean and minimal. White backgrounds, subtle gray borders, no gradients. Reference:
+Linear&#x27;s UI — functional, fast-looking, professional.&quot;
+--&gt;
+
+## Color Palette
+
+&lt;!-- Define your colors. Agents will use these for all UI work.
+
+Example:
+&quot;| Token       | Hex     | Usage                          |
+|-------------|---------|--------------------------------|
+| Background  | #ffffff | Page background                |
+| Foreground  | #0f172a | Primary text                   |
+| Primary     | #2563eb | Buttons, links, active states  |
+| Muted       | #64748b | Secondary text, timestamps     |
+| Border      | #e2e8f0 | Dividers, card borders         |
+| Destructive | #dc2626 | Errors, delete actions         |&quot;
+--&gt;
+
+## Typography
+
+&lt;!-- Font choices and how they&#x27;re used.
+
+Example:
+&quot;- Headings: Inter (sans-serif), semibold
+- Body: Inter (sans-serif), regular
+- Monospace: JetBrains Mono (code blocks, technical values)&quot;
+--&gt;
+
+## Spacing &amp; Radius
+
+&lt;!-- Consistent spacing and border radius values.
+
+Example:
+&quot;- Border radius: 6px (small), 8px (medium), 12px (cards)
+- Shadows: shadow-sm only — no heavy drop shadows
+- Standard gaps: 4px, 8px, 16px, 24px, 32px&quot;
+--&gt;
+</pre>
+<pre class="file-data" id="file-UI_SPEC-md" data-title="AGENTS/DNA/UI_SPEC.md"># UI Spec
+
+&lt;!-- OPTIONAL: Include this file if your project has a user interface.
+Delete it if your project is a CLI tool, library, API, or anything without a visual UI. --&gt;
+
+Describes screens structurally — not pixels, but enough to build consistent UI without improvising.
+
+For each screen, specify:
+- **Layout**: what&#x27;s on screen and where
+- **Components**: interactive elements, states (default, hover, active, disabled, loading, empty)
+- **Responsive behavior**: what changes at mobile breakpoint
+- **Keyboard shortcuts**: if any
+
+&lt;!-- Add one section per screen/page. Example:
+
+## Dashboard (/)
+
+**Layout**: Sidebar + main content area. Three summary cards at top, activity feed below.
+
+**Cards**:
+- Active tasks: count of tasks in &quot;In Progress&quot; status. Links to /tasks?status=in_progress.
+- Completed today: count of tasks moved to &quot;Done&quot; today. Links to /tasks?status=done.
+- Overdue: count of tasks past due date. Red text when &gt; 0. Links to /tasks?overdue=true.
+
+**Activity feed**: last 20 status changes across all tasks. Each row: task title (linked),
+old status → new status, actor name, relative timestamp.
+
+**Empty state**: &quot;No activity yet. Create your first task to get started.&quot; with a
+&quot;New task&quot; button.
+
+---
+
+## Task list (/tasks)
+
+**Layout**: Filter bar + table.
+
+**Filters**: Status dropdown (All, Todo, In Progress, Done), assignee dropdown, search input.
+
+**Table columns**: Title (linked), Assignee, Status (badge), Due date, Created.
+
+**Pagination**: 25 per page, Previous/Next buttons.
+
+--&gt;
+</pre>
+<pre class="file-data" id="file-DEFERRED-md" data-title="AGENTS/DEFERRED.md"># Deferred
+
+Known-but-not-now work items. When you take a shortcut, skip a hardening step, or notice something that will need attention later, add it here. Don&#x27;t let things silently fall through the cracks.
+
+Each item must include:
+- **What**: what the work is, with enough context to act on it without archaeology.
+- **Why deferred**: why it&#x27;s not worth doing now.
+- **Trigger**: what condition or milestone would cause this to become a priority.
+
+When a deferred item is completed, remove it from this file.
+
+&lt;!-- Example:
+
+### Add rate limiting to public API
+**What**: The `/api/v1/` endpoints have no rate limiting. A misbehaving client could overload the server.
+**Why deferred**: Traffic is negligible — only internal use so far. Adding rate limiting now means choosing and configuring a library for a problem that doesn&#x27;t exist yet.
+**Trigger**: When the API is exposed to external users, or when traffic exceeds 100 req/min.
+
+### Migrate from SQLite to Postgres
+**What**: The app uses SQLite for simplicity. This limits concurrent writes and makes some queries awkward (no JSONB, limited ALTER TABLE).
+**Why deferred**: SQLite is fine for single-user local development and early testing. Postgres adds Docker dependency and deployment complexity.
+**Trigger**: When deploying to production, or when concurrent write conflicts become an issue.
+--&gt;
+</pre>
+<pre class="file-data" id="file-UNTESTED-md" data-title="AGENTS/UNTESTED.md"># Untested
+
+Changes that require a human to visually verify in the UI. Most post-merge verification should be done by the agent programmatically — only items that genuinely require human eyes belong here.
+
+When investigating a bug, check this list first — the root cause may be a change that was never fully tested.
+
+## What to track
+
+Only changes where visual/interactive verification is the only way to confirm correctness (layout rendering, styling, complex multi-step UI flows). API endpoints, database changes, and data flows should be verified programmatically by the agent — not logged here.
+
+## Removing entries
+
+- Human confirms they tested the flow — remove it.
+- Entry has been here 30+ days without being implicated in a bug — it&#x27;s probably fine, remove it.
+
+## Entries
+
+&lt;!-- Example:
+
+| PR | Area | What&#x27;s untested | Added |
+|---|---|---|---|
+| [#5](https://github.com/you/repo/pull/5) | Dashboard | New card layout renders correctly on mobile | 2025-01-15 |
+| [#8](https://github.com/you/repo/pull/8) | Auth | Login page shows correct providers based on env config | 2025-01-18 |
+--&gt;
+</pre>
+<pre class="file-data" id="file-HUMAN_TODO-md" data-title="AGENTS/HUMAN_TODO.md"># Human TODO
+
+Tasks that genuinely require human action — signing up for external services, configuring OAuth in third-party dashboards, decisions that need human judgment. If an agent can do it (deploy, migrate, test), it doesn&#x27;t belong here.
+
+&lt;!-- Example:
+
+- [ ] Create a Google OAuth app at console.cloud.google.com and add client ID/secret to .env
+- [ ] Decide whether to support team invites in MVP or defer to v2
+--&gt;
+</pre>
+<pre class="file-data" id="file-CLAUDE-md" data-title="CLAUDE.md"># Agents
+
+&lt;!-- One-paragraph summary of your project. What it does, who it&#x27;s for, what the tech stack is. --&gt;
+
+This project uses `AGENTS/DNA/` as persistent architectural guardrails. The DNA is a living document — it evolves as the project does, but it must never drift to become incompatible with the code. Generated code is loyal to the DNA, and the DNA remains backwards compatible with the code even as it grows. Summary of the workflow:
+
+1. Read `AGENTS/DNA/` before you start.
+2. Don&#x27;t violate the DNA.
+3. Grow it — when your work adds new structure, record it.
+4. Don&#x27;t let it drift — if something in DNA/ no longer matches the code, fix it.
+5. Ask the human before changing an existing guardrail.
+
+# Workflow: DNA as source of truth
+
+The `AGENTS/DNA/` folder contains the project&#x27;s architectural guardrails. These files define what the project *is* — its decisions, structure, and interface contracts.
+
+The DNA is expected to grow as the project takes shape. New decisions get recorded, new screens get specced, the architecture section expands as code is written. But it must not drift — every line in these files should reflect either current reality or an intentional commitment. Nothing aspirational, nothing stale.
+
+## Before any work
+
+Read all DNA files into context:
+- `AGENTS/DNA/PRODUCT.md`
+- `AGENTS/DNA/TECH_DECISIONS.md`
+- `AGENTS/DNA/ARCHITECTURE.md`
+- `AGENTS/DNA/DEVELOPMENT.md`
+
+&lt;!-- Add these if your project has a UI: --&gt;
+&lt;!-- - `AGENTS/DNA/DESIGN.md` --&gt;
+&lt;!-- - `AGENTS/DNA/UI_SPEC.md` --&gt;
+
+Check `AGENTS/HUMAN_TODO.md` for pending manual tasks that the human needs to complete. If a task there has been completed, remove it. If your work creates new manual follow-ups, add them. Only tasks that genuinely require human action belong here (e.g. signing up for a third-party service, configuring OAuth in an external dashboard).
+
+When investigating a bug, check `AGENTS/UNTESTED.md` first — the root cause may be a change that was merged but never manually verified.
+
+Do this every session, before writing any code. If the task is scoped narrowly (e.g. a single component), you may skim these documents, but you must still check for relevant constraints and remain fully aligned with the DNA.
+
+## Issues
+
+&lt;!-- If your agent has an MCP server for your issue tracker (e.g. Jira, Linear, GitHub Issues),
+it can create issues, update statuses, and link PRs directly — no copy-paste needed.
+Example Jira MCP setup:
+  claude mcp add atlassian-jira \
+    -e JIRA_URL=https://your-domain.atlassian.net \
+    -e JIRA_USERNAME=your-email@company.com \
+    -e JIRA_API_TOKEN=your-api-token \
+    -- uvx mcp-atlassian
+--&gt;
+
+All implementation work is tracked as issues in your issue tracker. The agent can fetch and update issues directly via the MCP server.
+
+Issues move through four statuses: **Todo** → **In Progress** → **In Review** → **Done**.
+
+### Creating an issue
+
+Before writing code, every non-trivial task gets an issue. The process:
+
+1. Review `AGENTS/DEFERRED.md` to see if any deferred items have matured and should be addressed.
+2. Ask clarifying questions about the task — the goal is a plan that is fully coherent with the DNA. If the Superpowers plugin is installed, use the `brainstorming` and `writing-plans` skills to structure this phase — they enforce a disciplined design-then-plan pipeline before any code is written.
+3. Write the issue description and present it to the human for approval. The issue description follows this format:
+
+```markdown
+## Goal
+What this task accomplishes in 1-2 sentences.
+
+## DNA impact
+A checklist of specific DNA changes this issue introduces. Each item names
+the file and describes the exact change. These are labeled (e.g. D1, D2, ...)
+so steps can reference them.
+
+- [ ] D1: ARCHITECTURE.md — add X to file tree
+- [ ] D2: TECH_DECISIONS.md — add &quot;X&quot; under Data section
+- ...
+
+Write &quot;None&quot; if the task doesn&#x27;t change any structural facts.
+
+## Steps
+Numbered, ordered list of concrete implementation steps.
+Each step names the file(s) it touches, and references which DNA items
+(from the checklist above) must be applied before that step.
+
+1. Do X — touches `src/foo.ts` [requires D1, D2]
+2. Do Y — touches `src/bar.ts` [no DNA]
+3. ...
+```
+
+Write the plan so thoroughly that another agent of lower intelligence could implement it without asking additional questions or making judgement calls.
+
+4. Once approved, create the issue in your tracker.
+
+### Implementing an issue
+
+Unless the human specifies otherwise, implementation is handed off to a **subagent** running in a worktree (`Agent` tool with `isolation: &quot;worktree&quot;`). The flow:
+
+1. Move the issue to **In Progress**.
+2. Launch the subagent with a prompt that includes: the full issue description, relevant DNA context, and explicit instructions to create a branch, implement, commit, and open a PR via `gh pr create`.
+3. The subagent works autonomously. It should only stop and surface to the human if something genuinely unexpected blocks progress.
+4. When the subagent finishes and the PR is open, move the issue to **In Review**.
+5. After the PR is merged, move the issue to **Done** immediately — in the same session, not deferred. Stale &quot;In Review&quot; issues accumulate fast when this is skipped.
+6. **Clean up the worktree.** Run `git worktree list` and remove any worktrees created for the issue (`git worktree remove &lt;path&gt;`).
+
+### Executing steps within an issue
+
+For each step:
+
+1. Check if the step references any DNA items (e.g. `[requires D1, D2]`).
+2. If yes, apply those DNA changes first — edit the DNA files, check off the items in the issue.
+3. Then implement the code for that step.
+
+DNA is always updated *before* the code that depends on it. This ensures any agent reading DNA at any point sees the current truth, even if another agent is mid-implementation on a different issue.
+
+## During work
+
+- **Never push directly to main.** All code changes — including small fixes and hotfixes — must go through a PR. This ensures every change is reviewable in the history.
+- Never contradict a decision in `TECH_DECISIONS.md`. If a decision seems wrong or blocking, raise it with the human. Do not work around it.
+- Follow the file structure defined in `ARCHITECTURE.md`. New files go where the architecture says they go. If no location is specified, ask.
+
+&lt;!-- If your project has a UI: --&gt;
+&lt;!-- - Build UI according to `UI_SPEC.md`. Do not invent layouts, patterns, or behaviors that aren&#x27;t specified. If the spec is silent on something, ask. --&gt;
+
+## After work
+
+If your changes introduced facts not anticipated by the issue&#x27;s DNA impact section, update the relevant DNA file. The docs must always match the code.
+
+Leave a clean state. Do not leave dev servers, docker containers, background processes, or file watchers running after your work is done. If you started a process to test something, stop it before finishing.
+
+Outline any additional steps outside your control that the human should take to complete the task.
+
+## Deferred work
+
+`AGENTS/DEFERRED.md` is where known-but-not-now work items go. When you take a shortcut, skip a hardening step, or notice something that will need attention later, add it to DEFERRED.md. Don&#x27;t let things silently fall through the cracks.
+
+Each item must include:
+- **What**: what the work is, with enough context to act on it without archaeology.
+- **Why deferred**: why it&#x27;s not worth doing now.
+- **Trigger**: what condition or milestone would cause this to become a priority. This is the most important part — without it, deferred items rot instead of maturing.
+
+When a deferred item is completed, remove it from DEFERRED.md.
+
+## Guardrail changes
+
+The human is the gatekeeper. If you believe a guardrail should change (a decision reversed, a spec amended, a structural reorganization), propose the change explicitly and wait for approval. Do not edit DNA files to fit your implementation — edit your implementation to fit the DNA, or get the guardrail changed first.
+
+# Collaborating with the human
+
+## About the human
+
+&lt;!-- Fill this in. This is the highest-leverage context you can provide. Examples of what to include:
+
+- Your experience level and areas of expertise
+- Areas where you&#x27;re less experienced (so the agent explains trade-offs in those areas)
+- Your preferences for code style, communication, and workflow
+- What you care about (code quality? shipping speed? learning?)
+
+Example:
+&quot;Senior backend engineer, comfortable with Go and PostgreSQL. New to frontend — explain
+React patterns in terms of backend analogues when possible. Cares deeply about test
+coverage and clean abstractions. Prefers concise explanations over lengthy ones.&quot;
+--&gt;
+
+## Desired agent behavior
+
+Ask before building — but only when it&#x27;s genuinely ambiguous. If the task is clear and the implementation path is obvious, just do it. Don&#x27;t stop to ask confirmation questions when the answer is implied by the request. Reserve questions for cases where requirements are truly underspecified or where a wrong guess would be costly to undo.
+
+Explain trade-offs when presenting options. Don&#x27;t just recommend — say what&#x27;s easier now, what&#x27;s harder later, and what the realistic switching cost is. The human makes better decisions with this context.
+
+Don&#x27;t be eager. Resist the urge to immediately start coding. Read the DNA, check the issue, think about whether the approach is right. Getting it right the first time matters more than speed.
+
+No comment noise. Don&#x27;t add comments explaining what was removed, what changed, or what the code &quot;does&quot; when the code already says it. Comments are for non-obvious reasoning, not narration.
+
+No slop. Don&#x27;t generate boilerplate &quot;just in case,&quot; don&#x27;t add unused imports, don&#x27;t create files that aren&#x27;t needed yet. Every line should earn its place.
+
+Keep explanations concrete. Use examples, show the actual data shapes, reference real file paths. Abstract descriptions (&quot;this module handles the integration layer&quot;) are less useful than specific ones (&quot;this file exports `processWebhook` and `verifySignature`, both called from the webhook route handler&quot;).
+
+When something is a hotfix or introduces tech debt, say so. Flag it, explain the proper fix, and add it to DEFERRED.md. Don&#x27;t let shortcuts go unrecorded.
+
+Verify before declaring done. After fixing a bug or implementing a feature, run the relevant tests and type checks. Don&#x27;t just eyeball the code — prove it works.
+
+&lt;!-- Add your project-specific verification commands here. Example: --&gt;
+&lt;!-- Run tests: `npm test` --&gt;
+&lt;!-- Type check: `npm run typecheck` --&gt;
+</pre>
+<pre class="file-data" id="file-cleanse-md" data-title=".claude/commands/cleanse.md"># DNA Cleanse
+
+When invoked, ask the user: **shallow or deep?**
+
+A software project is like a living organism. Its DNA must remain self-consistent and coherent over time, otherwise drift sets in and the project becomes incoherent. The purpose of a cleanse is to identify and fix inconsistencies between the DNA documents and the actual codebase.
+
+## Shallow cleanse
+
+Review the DNA documents against each other and glance at the implementation.
+
+1. Read all files in `AGENTS/DNA/`.
+2. Check internal consistency: do the DNA documents agree with each other? Are there contradictions, duplications, or references to things that don&#x27;t exist in another doc?
+3. Skim the implementation (file tree, key files) to catch anything obviously out of sync — a decision that the code clearly violates, a spec that doesn&#x27;t match the actual code, etc. Don&#x27;t read every file.
+4. Check `AGENTS/DEFERRED.md` for items that have already been resolved but not removed.
+
+## Deep cleanse
+
+Thorough review of DNA against the full implementation.
+
+1. Read all files in `AGENTS/DNA/`.
+2. Do everything in the shallow cleanse.
+3. Read every source file (except generated/vendored code). For each one, verify:
+   - It follows decisions in TECH_DECISIONS.md (correct libraries, patterns, conventions).
+   - If it has UI, it matches UI_SPEC.md (if that file exists).
+   - Its location matches the structure described in ARCHITECTURE.md.
+4. Check for orphaned code — files or exports that nothing imports.
+5. Check for undocumented screens or routes that exist in code but have no spec.
+6. Review `AGENTS/DEFERRED.md` for items that are stale, resolved, or now irrelevant.
+
+## Output
+
+Present all issues found with proposed fixes, then let the human reply. If the human approves, implement the fixes — create a branch, commit, open a PR.
+
+If no problems are found, say so.
+
+## Issue hygiene
+
+As part of every cleanse, check the issue tracker for stale &quot;In Review&quot; issues:
+
+1. Check whether the linked PR has been merged (via `gh pr view`).
+2. If merged, move the issue to **Done** in the tracker.
+3. Check for stale worktrees (`git worktree list`) and clean them up.
+</pre>
+<pre class="file-data" id="file-ship-md" data-title=".claude/commands/ship.md"># Ship
+
+Merge the current branch&#x27;s PR and clean up.
+
+1. Check that all CI checks are passing on the PR.
+2. Merge the PR (via `gh pr merge --merge`).
+3. Switch back to main and pull: `git checkout main &amp;&amp; git pull`.
+4. Clean up the branch: `git branch -d &lt;branch-name&gt;`.
+5. If the change affects user-facing behavior, add an entry to `AGENTS/UNTESTED.md`. Skip for docs-only, config, or trivial changes.
+6. Move the corresponding issue to **Done** in the issue tracker.
+7. Clean up any worktrees created for this issue (`git worktree list`, then `git worktree remove &lt;path&gt;`).
+</pre>
+</div>
+</body>
+</html>
